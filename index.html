@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEXUS GLOBAL - Innovation Collective</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+
+    <!-- Framer Motion -->
+    <script src="https://unpkg.com/framer-motion@10.16.4/dist/framer-motion.js"></script>
+
+    <!-- Babel Standalone -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@100;300;400;500;600;700;800;900&display=swap"
+        rel="stylesheet">
+
+    <!-- Configuration -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Pretendard', 'sans-serif'],
+                    },
+                    colors: {
+                        slate: {
+                            850: '#151e2e',
+                            900: '#0f172a',
+                            950: '#020617',
+                        },
+                        blue: {
+                            600: '#2563eb',
+                        }
+                    },
+                    animation: {
+                        'float': 'float 6s ease-in-out infinite',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-20px)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Pretendard', sans-serif;
+        }
+
+        .glass {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+    </style>
+</head>
+
+<body class="bg-white text-slate-900 overflow-x-hidden selection:bg-blue-600 selection:text-white">
+
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+        const { motion, AnimatePresence } = window.Motion;
+
+        // --- Icons (Inline SVGs) ---
+        const Icons = {
+            Menu: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="4" x2="20" y1="12" y2="12" /><line x1="4" x2="20" y1="6" y2="6" /><line x1="4" x2="20" y1="18" y2="18" /></svg>,
+            X: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>,
+            ArrowRight: () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg>,
+            Check: () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>,
+            ChevronRight: () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6" /></svg>,
+        };
+
+        // --- Data ---
+        const TEAM_DATA = [
+            {
+                id: 'ceo',
+                name: '권순현',
+                role: 'CEO & Founder',
+                image: 'https://picsum.photos/seed/ceo/800/1000',
+                bio: [
+                    'IT 산업에서 10년 이상의 경험을 쌓은 연쇄 창업가입니다.',
+                    '혁신적인 기술로 사람들의 삶을 긍정적으로 변화시키는 것을 목표로 합니다.'
+                ],
+                qna: { q: '회사를 설립하게 된 계기는?', a: '기술이 가진 무한한 가능성으로 세상을 더 단순하고 아름답게 만들고 싶었습니다.' }
+            },
+            {
+                id: 'lead',
+                name: '조현우',
+                role: 'Tech Lead',
+                image: 'https://picsum.photos/seed/lead/800/1000',
+                bio: [
+                    '대규모 분산 시스템 설계 전문가이자 클린 코드 전도사입니다.',
+                    '팀의 기술적 성장을 주도하며, 안정적이고 확장 가능한 아키텍처를 구축합니다.'
+                ],
+                qna: { q: '개발 철학이 있다면?', a: '코드는 단순히 작동하는 것을 넘어, 읽기 쉽고 유지보수하기 쉬워야 합니다.' }
+            },
+            {
+                id: 'associate',
+                name: '백세원',
+                role: 'UX Engineer',
+                image: 'https://picsum.photos/seed/worker/800/1000',
+                bio: [
+                    '사용자 중심의 인터페이스를 설계하고 구현하는 UX 엔지니어입니다.',
+                    '최신 웹 트렌드를 빠르게 습득하여 우리 서비스에 녹여내는 것을 즐깁니다.'
+                ],
+                qna: { q: 'Nexus Global의 장점은?', a: '자율적인 분위기 속에서 최고의 동료들과 함께 끊임없이 성장할 수 있다는 점입니다.' }
+            }
+        ];
+
+        // --- Components ---
+
+        const Header = () => {
+            const [scrolled, setScrolled] = useState(false);
+
+            useEffect(() => {
+                const handleScroll = () => setScrolled(window.scrollY > 20);
+                window.addEventListener('scroll', handleScroll);
+                return () => window.removeEventListener('scroll', handleScroll);
+            }, []);
+
+            return (
+                <motion.header
+                    className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${scrolled ? 'glass h-16 border-b border-gray-100/50' : 'bg-transparent h-24'}`}
+                    initial={{ y: -100 }}
+                    animate={{ y: 0 }}
+                    transition={{ duration: 0.5 }}
+                >
+                    <div className="container mx-auto h-full px-6 flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                            <div className="w-9 h-9 bg-slate-900 rounded-lg flex items-center justify-center text-blue-500 font-black text-lg shadow-lg shadow-blue-500/20">N</div>
+                            <div>
+                                <h1 className="text-lg font-black tracking-tighter text-slate-900 leading-none">NEXUS GLOBAL</h1>
+                                <p className="text-[9px] text-blue-600 font-bold tracking-[0.2em] uppercase leading-none mt-0.5">Innovation</p>
+                            </div>
+                        </div>
+                        <nav className="hidden md:flex items-center gap-8 text-sm font-bold text-slate-500">
+                            {['Team', 'Product', 'Vision'].map((item) => (
+                                <a key={item} href={`#${item.toLowerCase()}`} className="hover:text-blue-600 transition-colors">{item}</a>
+                            ))}
+                            <button className="bg-slate-900 text-white px-5 py-2.5 rounded-full hover:bg-slate-800 transition-colors shadow-lg shadow-slate-900/20">
+                                Contact Us
+                            </button>
+                        </nav>
+                        <button className="md:hidden p-2 text-slate-900">
+                            <Icons.Menu />
+                        </button>
+                    </div>
+                </motion.header>
+            );
+        };
+
+        const Hero = () => {
+            return (
+                <section className="relative min-h-screen flex items-center justify-center pt-20 overflow-hidden">
+                    {/* Background Elements */}
+                    <div className="absolute top-0 inset-x-0 h-[50vh] bg-gradient-to-b from-blue-50/50 to-transparent -z-10" />
+                    <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-blue-200/20 rounded-full blur-3xl animate-float -z-10" />
+                    <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-purple-200/20 rounded-full blur-3xl animate-float -z-10" style={{ animationDelay: '-2s' }} />
+
+                    <div className="container mx-auto px-6 text-center z-10">
+                        <motion.div
+                            initial={{ opacity: 0, y: 30 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ duration: 0.8, ease: "easeOut" }}
+                        >
+                            <span className="inline-block py-1 px-3 rounded-full bg-blue-50 border border-blue-100 text-blue-600 text-xs font-bold tracking-wider uppercase mb-8">
+                                Welcome to the Future
+                            </span>
+                            <h2 className="text-5xl md:text-7xl lg:text-8xl font-black text-slate-900 tracking-tight leading-[1.1] mb-8">
+                                세상을 바꾸는<br />
+                                <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-indigo-600">창의적인 시선</span>
+                            </h2>
+                            <p className="text-lg md:text-2xl text-slate-500 max-w-2xl mx-auto leading-relaxed mb-12">
+                                우리는 기술의 경계를 허물고 사용자에게 최고의 경험을 전달합니다.
+                                단순한 코딩을 넘어, 삶을 변화시키는 가치를 만듭니다.
+                            </p>
+                            <motion.button
+                                whileHover={{ scale: 1.05 }}
+                                whileTap={{ scale: 0.95 }}
+                                className="inline-flex items-center gap-2 bg-blue-600 text-white px-8 py-4 rounded-full font-bold text-lg shadow-xl shadow-blue-500/30 hover:bg-blue-700 transition-colors"
+                            >
+                                Get Started
+                                <Icons.ArrowRight />
+                            </motion.button>
+                        </motion.div>
+                    </div>
+                </section>
+            );
+        };
+
+        const TeamCard = ({ member, onClick }) => {
+            return (
+                <motion.div
+                    layoutId={`card-${member.id}`}
+                    onClick={() => onClick(member)}
+                    initial={{ opacity: 0, y: 50 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, margin: "-50px" }}
+                    whileHover={{ y: -10 }}
+                    transition={{ duration: 0.5 }}
+                    className="group cursor-pointer bg-white rounded-[2.5rem] overflow-hidden shadow-sm hover:shadow-2xl hover:shadow-blue-900/10 transition-shadow duration-500"
+                >
+                    <div className="aspect-[4/5] relative overflow-hidden bg-slate-100">
+                        <motion.img
+                            layoutId={`img-${member.id}`}
+                            src={member.image}
+                            alt={member.name}
+                            className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-slate-900/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end p-8">
+                            <span className="text-white font-bold flex items-center gap-2 text-sm">
+                                View Profile <Icons.ArrowRight />
+                            </span>
+                        </div>
+                    </div>
+                    <div className="p-8">
+                        <div className="flex items-center justify-between mb-2">
+                            <motion.h3 layoutId={`name-${member.id}`} className="text-2xl font-black text-slate-900">{member.name}</motion.h3>
+                            <span className="bg-blue-50 text-blue-600 px-3 py-1 rounded-full text-xs font-bold">{member.role}</span>
+                        </div>
+                        <p className="text-slate-500 line-clamp-2 text-sm leading-relaxed">{member.bio[0]}</p>
+                    </div>
+                </motion.div>
+            );
+        };
+
+        const TeamSection = ({ onSelectMember }) => {
+            return (
+                <section id="team" className="py-32 bg-slate-50 relative">
+                    <div className="container mx-auto px-6 max-w-6xl">
+                        <div className="text-center mb-20">
+                            <span className="text-blue-600 font-bold uppercase tracking-widest text-xs mb-2 block">Our Visionaries</span>
+                            <h3 className="text-4xl md:text-5xl font-black text-slate-900">최고의 팀원들을 소개합니다</h3>
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 lg:gap-12">
+                            {TEAM_DATA.map(member => (
+                                <TeamCard key={member.id} member={member} onClick={onSelectMember} />
+                            ))}
+                        </div>
+                    </div>
+                </section>
+            );
+        };
+
+        const FeatureItem = ({ text }) => (
+            <div className="flex items-center gap-3">
+                <div className="w-6 h-6 rounded-full bg-slate-900 flex items-center justify-center text-blue-400">
+                    <Icons.Check />
+                </div>
+                <span className="font-bold text-slate-700">{text}</span>
+            </div>
+        );
+
+        const ProductSection = () => {
+            return (
+                <section id="product" className="py-32 bg-white overflow-hidden">
+                    <div className="container mx-auto px-6 max-w-6xl">
+                        <div className="flex flex-col lg:flex-row items-center gap-20">
+                            <div className="w-full lg:w-1/2">
+                                <span className="text-blue-600 font-bold uppercase tracking-widest text-xs mb-2 block">Next Generation Workflow</span>
+                                <h3 className="text-4xl lg:text-6xl font-black text-slate-900 mb-8 leading-tight">
+                                    AI Workspace<br />
+                                    <span className="text-slate-200">"Aether"</span>
+                                </h3>
+                                <p className="text-xl text-slate-500 leading-relaxed mb-10">
+                                    Aether는 팀원들의 워크플로우를 분석하여 최적의 협업 환경을 자동으로 구성해주는 지능형 협업 플랫폼입니다.
+                                </p>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-4 gap-x-8">
+                                    <FeatureItem text="실시간 AI 분석" />
+                                    <FeatureItem text="지능형 태스크 분배" />
+                                    <FeatureItem text="멀티 디바이스 동기화" />
+                                    <FeatureItem text="엔터프라이즈 보안" />
+                                </div>
+                            </div>
+                            <div className="w-full lg:w-1/2 relative">
+                                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[120%] h-[120%] bg-blue-100/50 rounded-full blur-3xl -z-10"></div>
+                                <motion.div
+                                    initial={{ opacity: 0, scale: 0.9 }}
+                                    whileInView={{ opacity: 1, scale: 1 }}
+                                    viewport={{ once: true }}
+                                    className="relative rounded-[2rem] overflow-hidden shadow-2xl border border-slate-100"
+                                >
+                                    <img src="https://picsum.photos/seed/product/1200/900" alt="Product" className="w-full" />
+                                    <div className="absolute inset-0 bg-gradient-to-tr from-blue-600/20 to-transparent pointer-events-none"></div>
+                                </motion.div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            );
+        };
+
+        const Footer = () => {
+            return (
+                <footer className="bg-slate-950 text-white py-20 border-t border-slate-900">
+                    <div className="container mx-auto px-6 max-w-6xl text-center">
+                        <div className="flex flex-col items-center justify-center gap-4 mb-10">
+                            <div className="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center text-white font-black">N</div>
+                            <h2 className="text-2xl font-black tracking-tight">NEXUS GLOBAL</h2>
+                        </div>
+                        <p className="text-slate-400 mb-10 max-w-md mx-auto leading-relaxed">
+                            혁신은 작은 디테일의 변화에서 시작됩니다.<br />우리는 기술과 디자인의 완벽한 조화를 추구합니다.
+                        </p>
+                        <div className="pt-10 border-t border-slate-900 text-slate-600 text-sm font-medium">
+                            © 2026 NEXUS GLOBAL. All rights reserved.
+                        </div>
+                    </div>
+                </footer>
+            );
+        };
+
+        const Modal = ({ member, onClose }) => {
+            if (!member) return null;
+
+            return (
+                <AnimatePresence>
+                    {member && (
+                        <>
+                            <motion.div
+                                initial={{ opacity: 0 }}
+                                animate={{ opacity: 1 }}
+                                exit={{ opacity: 0 }}
+                                onClick={onClose}
+                                className="fixed inset-0 bg-slate-900/60 z-50 backdrop-blur-sm"
+                            />
+                            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none">
+                                <motion.div
+                                    layoutId={`card-${member.id}`}
+                                    className="bg-white w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-[2rem] shadow-2xl relative pointer-events-auto flex flex-col md:flex-row overflow-hidden"
+                                >
+                                    <button
+                                        onClick={onClose}
+                                        className="absolute top-6 right-6 z-10 p-2 bg-white/50 backdrop-blur rounded-full hover:bg-white transition-colors"
+                                    >
+                                        <div className="text-slate-900"><Icons.X /></div>
+                                    </button>
+
+                                    <div className="w-full md:w-5/12 aspect-[4/5] md:aspect-auto relative bg-slate-100">
+                                        <motion.img
+                                            layoutId={`img-${member.id}`}
+                                            src={member.image}
+                                            alt={member.name}
+                                            className="w-full h-full object-cover"
+                                        />
+                                    </div>
+
+                                    <div className="w-full md:w-7/12 p-8 md:p-12 text-left">
+                                        <div className="mb-8">
+                                            <span className="inline-block px-3 py-1 bg-blue-50 text-blue-600 rounded-full text-sm font-bold mb-3">{member.role}</span>
+                                            <motion.h2 layoutId={`name-${member.id}`} className="text-4xl md:text-5xl font-black text-slate-900 mb-6">{member.name}</motion.h2>
+                                            <div className="space-y-4">
+                                                {member.bio.map((p, i) => (
+                                                    <motion.p
+                                                        initial={{ opacity: 0, y: 10 }}
+                                                        animate={{ opacity: 1, y: 0 }}
+                                                        transition={{ delay: 0.2 + (i * 0.1) }}
+                                                        key={i}
+                                                        className="text-lg text-slate-600 leading-relaxed"
+                                                    >
+                                                        {p}
+                                                    </motion.p>
+                                                ))}
+                                            </div>
+                                        </div>
+
+                                        <motion.div
+                                            initial={{ opacity: 0, y: 20 }}
+                                            animate={{ opacity: 1, y: 0 }}
+                                            transition={{ delay: 0.4 }}
+                                            className="border-t border-slate-100 pt-8"
+                                        >
+                                            <h3 className="text-xl font-bold mb-4 text-slate-900 flex items-center gap-2">
+                                                <span className="w-1 h-6 bg-blue-600 rounded-full"></span>
+                                                Mini Interview
+                                            </h3>
+                                            <div className="bg-slate-50 p-6 rounded-2xl border border-slate-100">
+                                                <p className="font-bold text-slate-900 mb-2 text-lg">Q. {member.qna.q}</p>
+                                                <p className="text-slate-600 leading-relaxed">A. {member.qna.a}</p>
+                                            </div>
+                                        </motion.div>
+                                    </div>
+                                </motion.div>
+                            </div>
+                        </>
+                    )}
+                </AnimatePresence>
+            );
+        };
+
+        // --- Main App ---
+        const App = () => {
+            const [selectedMember, setSelectedMember] = useState(null);
+
+            // Prevent scroll when modal is open
+            useEffect(() => {
+                if (selectedMember) document.body.style.overflow = 'hidden';
+                else document.body.style.overflow = 'unset';
+            }, [selectedMember]);
+
+            return (
+                <div className="antialiased">
+                    <Header />
+                    <Hero />
+                    <TeamSection onSelectMember={setSelectedMember} />
+                    <ProductSection />
+                    <Footer />
+                    {selectedMember && (
+                        <Modal
+                            member={selectedMember}
+                            onClose={() => setSelectedMember(null)}
+                        />
+                    )}
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+
+</html>
